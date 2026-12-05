@@ -1,0 +1,32 @@
+{
+  "name": "forest-survival",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Multiplayer open-world forest survival adventure for the browser. Design record: design/forest-survival-master.md",
+  "type": "module",
+  "scripts": {
+    "dev": "concurrently -k -n client,server -c green,cyan \"npm:dev:client\" \"npm:dev:server\"",
+    "dev:client": "vite",
+    "dev:server": "PORT=2567 tsx watch src/server/index.ts",
+    "build": "tsc --noEmit && vite build",
+    "start": "tsx src/server/index.ts",
+    "test": "vitest run",
+    "smoke": "npm run build && vitest run"
+  },
+  "dependencies": {
+    "@babylonjs/core": "^9.38.1",
+    "@babylonjs/havok": "^1.3.14",
+    "@babylonjs/materials": "^9.38.1",
+    "@colyseus/schema": "^5.0.52",
+    "@colyseus/sdk": "^0.18.10",
+    "colyseus": "^0.18.12"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "concurrently": "^10.1.0",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2"
+  }
+}
