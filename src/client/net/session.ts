@@ -65,7 +65,6 @@ export class GameSession {
   reconnecting = false;
   private client = new Client(serverUrl());
   private room?: Room;
-  private leaving = false;
 
   /** Whether we are in a room. */
   get active(): boolean {
@@ -149,11 +148,18 @@ export class GameSession {
     if (this.room && !this.reconnecting) this.room.send('pose', pose);
   }
 
-  /** Leaves the room on purpose. Others keep playing. */
+  /**
+   * Leaves the room on purpose. Others keep playing. We are home at once: the connection closes
+   * in the background, because through Render's network a clean close can take ~20 seconds.
+   */
   async leave(): Promise<void> {
-    this.leaving = true;
+    const room = this.room;
+    if (!room) return;
+    this.room = undefined;
+    this.reconnecting = false;
     sessionStorage.removeItem(TOKEN_KEY);
-    await this.room?.leave(true);
+    this.onLeft('');
+    await room.leave(true).catch(() => {});
   }
 
   private state(): RoomStateLike | undefined {
@@ -162,26 +168,30 @@ export class GameSession {
 
   private attach(room: Room): void {
     this.room = room;
-    this.leaving = false;
     this.reconnecting = false;
     sessionStorage.setItem(TOKEN_KEY, room.reconnectionToken);
-    room.onStateChange(() => this.onChange());
-    room.onMessage('refused', (m: { reason: string }) => this.onRefused(m.reason));
+    // Events from a room we already left (its close can arrive late) are ignored.
+    const current = () => this.room === room;
+    room.onStateChange(() => current() && this.onChange());
+    room.onMessage('refused', (m: { reason: string }) => current() && this.onRefused(m.reason));
     room.onDrop(() => {
+      if (!current()) return;
       this.reconnecting = true;
       this.onChange();
     });
     room.onReconnect(() => {
+      if (!current()) return;
       this.reconnecting = false;
       sessionStorage.setItem(TOKEN_KEY, room.reconnectionToken);
       this.onChange();
     });
     room.onLeave(() => {
-      const onPurpose = this.leaving;
+      // Still our room, so we did not leave on purpose: the connection was lost for good.
+      if (!current()) return;
       this.room = undefined;
       this.reconnecting = false;
       sessionStorage.removeItem(TOKEN_KEY);
-      this.onLeft(onPurpose ? '' : 'You were disconnected from the game.');
+      this.onLeft('You were disconnected from the game.');
     });
     this.onChange();
   }
