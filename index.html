@@ -4,6 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Forest Survival</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2 6 16h5l-7 9h9v5h6v-5h9l-7-9h5z' fill='%235fae4a'/%3E%3C/svg%3E" />
     <style>
       html, body { margin: 0; height: 100%; overflow: hidden; background: #0d1a12; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; }
       #game { width: 100%; height: 100%; display: block; outline: none; touch-action: none; }
@@ -19,12 +20,46 @@
       .hud-start-card { background: rgba(10,22,14,.55); backdrop-filter: blur(6px); padding: 18px 26px; border-radius: 14px; text-align: center; display: grid; gap: 6px; }
       .hud-start-card b { font-size: 20px; }
       .hud-start-card small { opacity: .85; font-size: 13px; }
-      body.clean #hud { display: none; }
+      body.clean #hud, body.clean #menu, body.in-menu #hud { display: none; }
+      .hud-room { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 6px; font-size: 13px; opacity: .95; pointer-events: auto; }
+      .menu { position: fixed; inset: 0; display: grid; place-items: center; background: radial-gradient(ellipse at center, rgba(8,18,12,.25), rgba(8,18,12,.6)); color: #fff; }
+      .menu-card { width: min(420px, calc(100vw - 48px)); background: rgba(10,22,14,.72); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,.1); border-radius: 18px; padding: 28px 28px 22px; display: grid; gap: 14px; box-shadow: 0 20px 60px rgba(0,0,0,.35); }
+      .menu h1 { margin: 0; font-size: 30px; letter-spacing: .01em; text-align: center; }
+      .menu h2 { margin: 0; font-size: 22px; text-align: center; }
+      .menu-tag { margin: 0; text-align: center; opacity: .8; font-size: 14px; line-height: 1.45; }
+      .menu-form { display: grid; gap: 12px; }
+      .menu label { display: grid; gap: 6px; font-size: 13px; opacity: .9; }
+      .menu input { font: 500 16px system-ui, sans-serif; padding: 11px 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,.2); background: rgba(255,255,255,.08); color: #fff; outline: none; }
+      .menu input:focus { border-color: #9fd88a; background: rgba(255,255,255,.12); }
+      .menu .code-input { font: 700 26px ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .35em; text-indent: .35em; text-align: center; text-transform: uppercase; }
+      .btn { font: 600 16px system-ui, sans-serif; padding: 12px 16px; border-radius: 11px; border: 1px solid rgba(255,255,255,.22); background: rgba(255,255,255,.1); color: #fff; cursor: pointer; transition: background .15s, transform .1s; }
+      .btn:hover:not(:disabled) { background: rgba(255,255,255,.18); }
+      .btn:active:not(:disabled) { transform: scale(.98); }
+      .btn:disabled { opacity: .45; cursor: default; }
+      .btn.primary { background: #5fae4a; border-color: #5fae4a; }
+      .btn.primary:hover:not(:disabled) { background: #6cbf55; }
+      .btn.link, .btn.link:hover:not(:disabled) { background: none; border: none; padding: 6px; font-weight: 500; opacity: .8; }
+      .btn.link:hover:not(:disabled) { opacity: 1; text-decoration: underline; }
+      .btn.small { padding: 6px 10px; font-size: 13px; }
+      .menu-error { margin: 0; color: #ffb4a6; font-size: 14px; text-align: center; }
+      .menu-status { margin: 0; font-size: 14px; text-align: center; opacity: .85; }
+      .code-box { display: flex; align-items: center; justify-content: center; gap: 12px; background: rgba(255,255,255,.07); border-radius: 12px; padding: 10px 14px; }
+      .code-label { font-size: 12px; opacity: .75; }
+      .code { font: 700 30px ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .25em; }
+      .players-head { display: flex; justify-content: space-between; font-size: 13px; opacity: .8; }
+      .players { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+      .players li { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; background: rgba(255,255,255,.06); }
+      .players li.away { opacity: .55; }
+      .players .dot { width: 12px; height: 12px; border-radius: 50%; flex: none; }
+      .players .pname { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .badge { font-size: 11px; font-weight: 700; background: #f2c94c; color: #1d2a20; border-radius: 6px; padding: 2px 6px; }
+      .badge.muted { background: rgba(255,255,255,.25); color: #fff; }
     </style>
   </head>
   <body>
     <canvas id="game"></canvas>
     <div id="hud"></div>
+    <div id="menu"></div>
     <script type="module" src="/src/client/main.ts"></script>
   </body>
 </html>

@@ -1,12 +1,13 @@
 /**
  * Types and constants shared by the client and the server.
  */
+import { ROOM_TUNING } from './rooms';
 
 /** Colyseus room name for a forest session. */
 export const ROOM_NAME = 'forest';
 
-/** Maximum players per room (design doc §3). */
-export const MAX_PLAYERS = 8;
+/** Maximum players per room (design doc §3), from `tuning/rooms.json`. */
+export const MAX_PLAYERS = ROOM_TUNING.maxPlayers;
 
 /** Default server port for local development. */
 export const DEFAULT_SERVER_PORT = 2567;
@@ -20,7 +21,18 @@ export const PLAYER_COLORS: readonly string[] = [
 export interface ClientMessages {
   /** Client-reported pose. Phase 3 will replace this with server-checked movement. */
   pose: { x: number; y: number; z: number; yaw: number };
+  /** The room leader starts the game for everyone (no payload). */
+  start: undefined;
 }
+
+/** Messages the server sends to one client. */
+export interface ServerMessages {
+  /** A request was refused; `reason` is a {@link RefusalReason}-style code. */
+  refused: { reason: string };
+}
+
+/** Room phase as synchronised to clients. */
+export type RoomPhaseName = 'lobby' | 'playing';
 
 /**
  * Picks the first colour no current player is using, falling back to cycling the palette.

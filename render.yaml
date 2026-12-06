@@ -1,0 +1,16 @@
+# Render Blueprint: the Colyseus game server on Render's free web service (design doc §2).
+# The free service sleeps after ~15 minutes without players and takes about a minute to wake;
+# the home screen polls /health and shows "Waking up the server…" meanwhile.
+services:
+  - type: web
+    name: forest-survival-server
+    runtime: node
+    plan: free
+    # tsx (which runs the TypeScript server) is a dev dependency, so install those too.
+    buildCommand: npm ci --include=dev
+    startCommand: npm start
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "24"

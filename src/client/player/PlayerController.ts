@@ -23,6 +23,8 @@ export class PlayerController {
   yaw: number;
   /** True while Shift-sprinting and moving. */
   sprinting = false;
+  /** When false (menus are open) keys and mouse are ignored and the mouse is never captured. */
+  enabled = true;
   private held = new Set<Action>();
   private vy = 0;
   private grounded = true;
@@ -160,6 +162,8 @@ export class PlayerController {
 
   private bindInput(): void {
     window.addEventListener('keydown', (e) => {
+      // Typing a name or room code must not walk the player (or swallow the space bar).
+      if (!this.enabled || isTextField(e.target)) return;
       const a = actionForCode(e.code);
       if (!a) return;
       if (a === 'inventory' || a === 'jump') e.preventDefault();
@@ -171,13 +175,18 @@ export class PlayerController {
     });
     window.addEventListener('blur', () => this.held.clear());
     this.canvas.addEventListener('click', () => {
-      if (!this.locked) void this.canvas.requestPointerLock();
+      if (this.enabled && !this.locked) void this.canvas.requestPointerLock();
     });
     document.addEventListener('mousemove', (e) => {
-      if (!this.locked) return;
+      if (!this.enabled || !this.locked) return;
       const sens = 0.0022;
       this.yaw += e.movementX * sens;
       this.pitch = Math.max(-1.45, Math.min(1.45, this.pitch + e.movementY * sens));
     });
   }
+}
+
+/** True for inputs where the keyboard is being used to type. */
+function isTextField(t: EventTarget | null): boolean {
+  return t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement;
 }

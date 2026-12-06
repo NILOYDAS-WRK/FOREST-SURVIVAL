@@ -14,7 +14,10 @@ import { buildEnvironment } from './render/environment';
 import { WindPlugin } from './render/WindPlugin';
 import { buildForestView } from './world/ForestView';
 import { Hud } from './ui/Hud';
-import { connect, type Connection } from './net/connection';
+import { GameSession } from './net/session';
+import { Menu } from './ui/Menu';
+import { RemotePlayers } from './world/RemotePlayers';
+import { ROOM_TUNING } from '../shared/rooms';
 
 async function createEngine(canvas: HTMLCanvasElement, forceGL: boolean): Promise<{ engine: AbstractEngine; name: string }> {
   if (!forceGL && (await WebGPUEngine.IsSupportedAsync)) {
@@ -51,8 +54,32 @@ async function main(): Promise<void> {
 
   const hud = new Hud(document.getElementById('hud')!);
   if (params.has('clean')) hud.hideAll();
-  const conn: Connection = { status: params.has('offline') ? 'offline (test)' : 'connecting…' };
-  if (!params.has('offline')) void connect(conn);
+  const offline = params.has('offline');
+  const session = new GameSession();
+  const P = forest.terrain.tuning.player;
+  const remotes = new RemotePlayers(scene, { eyeHeight: P.eyeHeight, smoothing: 10 }, (ms) => ms.forEach((m) => env.shadows.addShadowCaster(m, false)));
+  if (!offline) {
+    // Menu first: the forest is the backdrop and the player can't walk until the game starts.
+    player.enabled = false;
+    if (!cam) player.teleport(46, 22, (41.6 * Math.PI) / 180, (-12 * Math.PI) / 180, 0);
+    new Menu(document.getElementById('menu')!, session, () => {
+      const i = session.players().findIndex((p) => p.id === session.selfId);
+      // Everyone after the first stands on a small ring around the spawn point, not on top of each other.
+      const a = (i / ROOM_TUNING.maxPlayers) * Math.PI * 2;
+      const r = i > 0 ? 3.5 : 0;
+      player.teleport(P.spawnX + Math.cos(a) * r, P.spawnZ + Math.sin(a) * r, (P.spawnYawDeg * Math.PI) / 180, 0);
+      player.enabled = true;
+    });
+    session.onLeft = ((orig) => (msg: string) => {
+      orig(msg);
+      player.enabled = false;
+      remotes.clear();
+      document.exitPointerLock();
+      player.teleport(46, 22, (41.6 * Math.PI) / 180, (-12 * Math.PI) / 180, 0);
+    })(session.onLeft);
+    // Others keep playing; we go back to the home screen.
+    hud.onLeave = () => void session.leave();
+  }
 
   let poseTimer = 0;
   let frames = 0;
@@ -64,11 +91,17 @@ async function main(): Promise<void> {
     view.update(p);
     env.update(dt, p);
     poseTimer += dt;
-    if (conn.room && poseTimer > 0.1) {
-      poseTimer = 0;
-      conn.room.send('pose', { x: p.x, y: p.y, z: p.z, yaw: player.yaw });
+    if (!player.enabled && !offline) player.yaw += dt * 0.02;
+    if (session.active && session.phase === 'playing') {
+      if (poseTimer > 1 / ROOM_TUNING.poseSendHz) {
+        poseTimer = 0;
+        session.sendPose({ x: p.x, y: p.y, z: p.z, yaw: player.yaw });
+      }
+      remotes.update(session.players(), session.selfId, dt);
     }
-    hud.update({ fps: engine.getFps(), renderer: name, server: conn.status, locked: player.locked });
+    const n = session.players().length;
+    const server = offline ? 'offline (test)' : !session.active ? 'not in a game' : session.reconnecting ? 'reconnecting…' : `room ${session.code} · ${n} player${n === 1 ? '' : 's'}`;
+    hud.update({ fps: engine.getFps(), renderer: name, server, locked: player.locked || !player.enabled, room: session.active ? session.code : '' });
     frames++;
     if (frames === 90) (window as unknown as { __forestReady: boolean }).__forestReady = true;
   });

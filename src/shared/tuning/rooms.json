@@ -1,0 +1,9 @@
+{
+  "maxPlayers": 8,
+  "codeLength": 5,
+  "codeAlphabet": "ABCDEFGHJKLMNPQRSTUVWXYZ23456789",
+  "nameMaxLength": 16,
+  "lobbyRejoinSeconds": 30,
+  "gameRejoinSeconds": 180,
+  "poseSendHz": 10
+}

@@ -4,6 +4,9 @@
   "version": "0.1.0",
   "description": "Multiplayer open-world forest survival adventure for the browser. Design record: design/forest-survival-master.md",
   "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "dev": "concurrently -k -n client,server -c green,cyan \"npm:dev:client\" \"npm:dev:server\"",
     "dev:client": "vite",
