@@ -8,6 +8,7 @@ import { Room, ServerError, type Client } from 'colyseus';
 import { generateRoomCode, ROOM_TUNING } from '../shared/rooms';
 import { DEFAULT_TUNING } from '../shared/world';
 import { MAX_PLAYERS, pickPlayerColor, type ClientMessages } from '../shared/types';
+import { ENVIRONMENT_TUNING } from '../shared/daynight';
 import { canCreateRoom, SERVER_CONFIG } from './config';
 import { RoomRules } from './rules/RoomRules';
 import { ForestState, PlayerState } from './state';
@@ -25,6 +26,8 @@ export const SERVER_BUSY = { code: 4503, message: 'server-busy' } as const;
 export class ForestRoom extends Room<{ state: ForestState }> {
   maxClients = MAX_PLAYERS;
   private rules = new RoomRules(ROOM_TUNING);
+  /** Server time when the game started (0 while in the lobby). */
+  private startedAt = 0;
 
   /** Picks the room code, sets up the world seed and message handlers. */
   onCreate(): void {
@@ -34,7 +37,12 @@ export class ForestRoom extends Room<{ state: ForestState }> {
     liveCodes.add(code);
     // The code is the room id, so friends join with `joinById(code)`.
     this.roomId = code;
-    this.setState(new ForestState({ code, phase: 'lobby', leader: '', seed: DEFAULT_TUNING.seed }));
+    this.setState(new ForestState({ code, phase: 'lobby', leader: '', seed: DEFAULT_TUNING.seed, clock: 0 }));
+
+    // The room clock (day, night, weather): the server owns it and sends it now and then.
+    this.clock.setInterval(() => {
+      if (this.startedAt) this.state.clock = (Date.now() - this.startedAt) / 1000;
+    }, ENVIRONMENT_TUNING.day.syncSeconds * 1000);
 
     this.onMessage('pose', (client: Client, pose: ClientMessages['pose']) => {
       const p = this.state.players.get(client.sessionId);
@@ -53,6 +61,8 @@ export class ForestRoom extends Room<{ state: ForestState }> {
       }
       // No new players after Start; members who drop can still reconnect.
       void this.lock();
+      this.startedAt = Date.now();
+      this.state.clock = 0;
       this.state.phase = 'playing';
     });
   }

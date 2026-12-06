@@ -1,0 +1,27 @@
+{
+  "day": {
+    "dawnMin": 1,
+    "dayMin": 12,
+    "duskMin": 1,
+    "nightMin": 6,
+    "startMinute": 2.5,
+    "sunMaxElevationDeg": 52,
+    "sunMorningAzimuthDeg": 48,
+    "morningProgress": 0.3,
+    "syncSeconds": 2
+  },
+  "weather": {
+    "segmentSec": 180,
+    "transitionSec": 40,
+    "chances": { "clear": 0.5, "cloudy": 0.22, "rain": 0.16, "fog": 0.12 },
+    "kinds": {
+      "clear": { "rain": 0, "fog": 0, "cloud": 0.2, "wind": 0.35 },
+      "cloudy": { "rain": 0, "fog": 0.1, "cloud": 0.7, "wind": 0.55 },
+      "rain": { "rain": 1, "fog": 0.3, "cloud": 1, "wind": 0.85 },
+      "fog": { "rain": 0, "fog": 1, "cloud": 0.5, "wind": 0.12 }
+    },
+    "dawnFogChance": 0.5,
+    "nightFogChance": 0.3,
+    "phaseFogStrength": 0.7
+  }
+}

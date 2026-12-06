@@ -282,3 +282,112 @@ export function createPineBranchTexture(scene: Scene): Texture {
   tex.wrapV = Texture.CLAMP_ADDRESSMODE;
   return tex;
 }
+
+/**
+ * Pale full moon with soft grey "seas" and a faint cool halo.
+ * @param scene Target scene.
+ */
+export function createMoonTexture(scene: Scene): DynamicTexture {
+  const size = 256;
+  const tex = new DynamicTexture('moonDisc', { width: size, height: size }, scene, true);
+  tex.hasAlpha = true;
+  const ctx = tex.getContext() as unknown as CanvasRenderingContext2D;
+  ctx.clearRect(0, 0, size, size);
+  const c = size / 2;
+  const r = size * 0.16;
+  const halo = ctx.createRadialGradient(c, c, r * 0.9, c, c, c);
+  halo.addColorStop(0, 'rgba(200,215,255,0.28)');
+  halo.addColorStop(0.4, 'rgba(180,200,255,0.06)');
+  halo.addColorStop(1, 'rgba(180,200,255,0)');
+  ctx.fillStyle = halo;
+  ctx.fillRect(0, 0, size, size);
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(c, c, r, 0, Math.PI * 2);
+  ctx.clip();
+  const body = ctx.createRadialGradient(c - r * 0.3, c - r * 0.3, r * 0.1, c, c, r);
+  body.addColorStop(0, '#f6f4ec');
+  body.addColorStop(1, '#d9dbd8');
+  ctx.fillStyle = body;
+  ctx.fillRect(c - r, c - r, r * 2, r * 2);
+  // Seas: a few soft darker blotches.
+  const seas: Array<[number, number, number]> = [[-0.3, -0.2, 0.32], [0.2, -0.35, 0.22], [0.1, 0.2, 0.28], [-0.25, 0.35, 0.18], [0.4, 0.1, 0.15]];
+  for (const [x, y, s] of seas) {
+    const g = ctx.createRadialGradient(c + x * r, c + y * r, 0, c + x * r, c + y * r, s * r);
+    g.addColorStop(0, 'rgba(150,155,160,0.45)');
+    g.addColorStop(1, 'rgba(150,155,160,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, size, size);
+  }
+  ctx.restore();
+  tex.update();
+  return tex;
+}
+
+/**
+ * One raindrop streak: a thin vertical line, brightest in the middle.
+ * @param scene Target scene.
+ */
+export function createRainTexture(scene: Scene): DynamicTexture {
+  const w = 8;
+  const h = 64;
+  const tex = new DynamicTexture('rainStreak', { width: w, height: h }, scene, true);
+  tex.hasAlpha = true;
+  const ctx = tex.getContext() as unknown as CanvasRenderingContext2D;
+  ctx.clearRect(0, 0, w, h);
+  const g = ctx.createLinearGradient(0, 0, 0, h);
+  g.addColorStop(0, 'rgba(255,255,255,0)');
+  g.addColorStop(0.5, 'rgba(255,255,255,0.9)');
+  g.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(w / 2 - 1.5, 0, 3, h);
+  tex.update();
+  return tex;
+}
+
+/**
+ * A rain splash: a few droplets thrown up in a small crown, over a faint flat ripple.
+ * @param scene Target scene.
+ */
+export function createSplashTexture(scene: Scene): DynamicTexture {
+  const size = 32;
+  const tex = new DynamicTexture('rainSplash', { width: size, height: size }, scene, true);
+  tex.hasAlpha = true;
+  const ctx = tex.getContext() as unknown as CanvasRenderingContext2D;
+  ctx.clearRect(0, 0, size, size);
+  // Faint ripple at the bottom.
+  ctx.fillStyle = 'rgba(255,255,255,0.25)';
+  ctx.beginPath();
+  ctx.ellipse(16, 28, 9, 2, 0, 0, Math.PI * 2);
+  ctx.fill();
+  // Droplets in a crown.
+  ctx.fillStyle = 'rgba(255,255,255,0.9)';
+  for (const [x, y, r] of [[8, 22, 1.4], [12, 15, 1.6], [16, 12, 1.8], [20, 15, 1.6], [24, 22, 1.4]]) {
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  tex.update();
+  return tex;
+}
+
+/**
+ * A star: a soft round dot, opaque in the middle and clear at the edge.
+ * @param scene Target scene.
+ */
+export function createStarTexture(scene: Scene): DynamicTexture {
+  const size = 32;
+  const tex = new DynamicTexture('star', { width: size, height: size }, scene, true);
+  tex.hasAlpha = true;
+  const ctx = tex.getContext() as unknown as CanvasRenderingContext2D;
+  ctx.clearRect(0, 0, size, size);
+  const g = ctx.createRadialGradient(16, 16, 0, 16, 16, 16);
+  g.addColorStop(0, 'rgba(255,255,255,1)');
+  g.addColorStop(0.25, 'rgba(255,255,255,0.7)');
+  g.addColorStop(0.6, 'rgba(255,255,255,0.1)');
+  g.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, size, size);
+  tex.update();
+  return tex;
+}

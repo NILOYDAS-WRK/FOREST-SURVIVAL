@@ -30,6 +30,11 @@ export const ForestState = schema(
     /** Session id of the room leader. */
     leader: t.string(),
     seed: t.number(),
+    /**
+     * Seconds since the leader pressed Start: the room clock that drives day, night and weather
+     * (shared/daynight.ts). Sent every couple of seconds; browsers count on in between.
+     */
+    clock: t.number(),
     players: t.map(PlayerState),
   },
   'ForestState',

@@ -23,7 +23,8 @@ export type Action =
   | 'emote'
   | 'chat'
   | 'pause'
-  | 'controls';
+  | 'controls'
+  | 'mute';
 
 /** One binding: one or more `KeyboardEvent.code` values or mouse buttons, and a player-facing label. */
 export interface Binding {
@@ -55,6 +56,7 @@ export const DEFAULT_KEYMAP: Readonly<Record<Action, Binding>> = {
   chat: { codes: ['Enter'], label: 'Enter', description: 'Chat' },
   pause: { codes: ['Escape'], label: 'Esc', description: 'Pause menu' },
   controls: { codes: ['KeyH', 'F1'], label: 'H', description: 'Controls screen' },
+  mute: { codes: ['KeyM'], label: 'M', description: 'Sound on/off' },
 };
 
 /**

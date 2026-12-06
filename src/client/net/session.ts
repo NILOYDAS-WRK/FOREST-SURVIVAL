@@ -36,6 +36,8 @@ export interface PlayerView {
 /** Minimal shape of the synchronised room state (decoded by the SDK). */
 interface RoomStateLike {
   phase?: string;
+  clock?: number;
+  seed?: number;
   leader?: string;
   players?: { forEach(cb: (p: Omit<PlayerView, 'id'>, id: string) => void): void };
 }
@@ -84,6 +86,16 @@ export class GameSession {
   /** 'lobby' or 'playing'. */
   get phase(): RoomPhaseName {
     return this.state()?.phase === 'playing' ? 'playing' : 'lobby';
+  }
+
+  /** Room clock in seconds since Start, as last sent by the server (undefined when not in a room). */
+  get serverClock(): number | undefined {
+    return this.room ? (this.state()?.clock ?? 0) : undefined;
+  }
+
+  /** Room seed (weather is derived from it). */
+  get seed(): number {
+    return this.state()?.seed ?? 0;
   }
 
   /** Session id of the room leader. */
