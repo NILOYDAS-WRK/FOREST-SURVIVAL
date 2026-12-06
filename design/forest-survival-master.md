@@ -40,17 +40,17 @@ Players enter a fresh forest together. By day they explore, gather, fish, hunt, 
 
 # 2. TECHNOLOGY (APPROVED)
 
-Everything must be free. Desktop browsers only.
+Everything must be free: no paid hosting, and free for players. Desktop browsers only. The game is published publicly for anyone to play (ads may come later), so many groups can be playing at once.
 
 | Area | Choice |
 |---|---|
 | 3D engine | Babylon.js |
 | Language / build | TypeScript + Vite |
 | Graphics | WebGPU (Snapshot Rendering where possible), WebGL fallback |
-| Physics | Havok (Babylon plugin) |
-| Enemy / animal pathfinding | Recast navigation |
-| Multiplayer | Colyseus, self-hosted, server-authoritative, WebSockets (wss) |
-| Server hosting | Render free web service |
+| Physics | Havok (Babylon plugin), in the browser |
+| Enemy / animal pathfinding | Recast navigation, in the browser of the player controlling the creature |
+| Multiplayer | Colyseus, self-hosted, WebSockets (wss). **Hybrid:** the server owns the rules and important data; players' browsers run the creatures (see below) |
+| Server hosting | Render free web service now; Oracle Cloud Always Free later if many people play |
 | Website hosting | Vercel or Cloudflare Pages, auto-deploy from GitHub |
 | Models | Blender; free packs from Quaternius, Kenney, Poly Pizza; GLB/glTF |
 | Textures / skies | Poly Haven (free textures and HDRIs) |
@@ -60,8 +60,29 @@ Everything must be free. Desktop browsers only.
 | Debugging | Babylon Inspector |
 
 Notes:
-- Render's free server sleeps after ~15 minutes with no players and takes ~1 minute to wake. The home page shows "Waking up the server…" while it starts.
+- Render's free server sleeps after ~15 minutes with no players and takes about 30–60 seconds to wake. The home page shows a friendly loading screen, **"Starting the game server, please wait…"** with a progress animation, and continues automatically when the server answers.
 - Performance target: smooth 60 FPS on an ordinary laptop. Use LOD, instancing for vegetation, limited view distance, capped active creatures and particles.
+
+### Who decides what (hybrid multiplayer)
+
+Graphics, sound, controls, animation and your own movement always run in your browser. For the shared world:
+
+**The server decides (light data, prevents cheating):**
+- Rooms, room codes, lobby, room leader handover.
+- Health, hunger, warmth, lifelines, the downed timer, death and elimination.
+- Inventory, camp storage, crafting results, building, fire, weather, day and night.
+
+The server checks every player request ("I picked up wood", "I hit the wolf for 12 damage") and **rejects anything that doesn't make sense**: too far away, too much damage, too fast, not owned, not enough materials.
+
+**Players' browsers run the creatures:**
+- Each wolf, zombie and animal is controlled by the browser of the **nearest player**. That browser runs its movement, pathfinding and decisions, and sends its position and actions to the server.
+- If that player leaves, lags out or moves far away, control passes smoothly to another nearby player's browser, so the creature keeps going without a jump.
+- The server only passes creature updates along and does basic sanity checks (speed, position, damage). Damage to players from creatures is still applied by the server.
+- Creatures far from every player **sleep** and are not simulated by anyone.
+
+**Server stays light and portable:**
+- The server never runs physics, pathfinding or creature thinking, so many rooms fit on one free server.
+- Standard Node.js with no host-specific features. All settings come from environment variables (port, allowed website address, room limit), so it can move to another server (for example Oracle Cloud Always Free) without code changes.
 
 ---
 
@@ -78,8 +99,14 @@ Two buttons: **Create Game** and **Join Game**.
 5. After Start the room is **locked**: no new players. A player who was in the game at Start and disconnects by accident can rejoin.
 6. 1–8 players per room. Solo play must work.
 
+### Waking the server
+If the free server is asleep, the home screen shows "Starting the game server, please wait…" with a progress animation, then shows Create Game and Join Game by itself when the server is ready. No button to press.
+
+### Server full
+The server has a room limit (set by an environment variable). When it is reached, Create Game shows "All game servers are busy. Please try again in a few minutes." Rooms already running are never affected.
+
 ### Host-independent play
-- The game runs on the server, never in a player's browser.
+- The rules and important data live on the server, never in one player's browser. Creatures run in the nearest player's browser and move to another player's browser automatically (see section 2), so no single player is the host.
 - Any player can leave at any time, including the creator. The others keep playing.
 - If the room leader leaves, another remaining player automatically becomes leader.
 - The game continues while at least one player remains.

@@ -1,13 +1,14 @@
 /**
  * One forest session (design doc §3). The creator gets a short room code; friends join the lobby
- * with it; the leader presses Start and the room locks. The game runs here, never in a player's
- * browser: anyone may leave, leadership passes on, and the session (with everything in it) is
+ * with it; the leader presses Start and the room locks. The rules and important data live here,
+ * never in one player's browser: anyone may leave, leadership passes on, and the session (with everything in it) is
  * deleted when the last player leaves. Accidental disconnects may reconnect for a while.
  */
 import { Room, ServerError, type Client } from 'colyseus';
 import { generateRoomCode, ROOM_TUNING } from '../shared/rooms';
 import { DEFAULT_TUNING } from '../shared/world';
 import { MAX_PLAYERS, pickPlayerColor, type ClientMessages } from '../shared/types';
+import { canCreateRoom, SERVER_CONFIG } from './config';
 import { RoomRules } from './rules/RoomRules';
 import { ForestState, PlayerState } from './state';
 
@@ -17,6 +18,9 @@ const liveCodes = new Set<string>();
 /** Close code for a join the room rules refused. */
 const REFUSED = 4400;
 
+/** Error code and message for Create Game when the server is at its room limit (doc §3). */
+export const SERVER_BUSY = { code: 4503, message: 'server-busy' } as const;
+
 /** Server-authoritative forest room. */
 export class ForestRoom extends Room<{ state: ForestState }> {
   maxClients = MAX_PLAYERS;
@@ -24,6 +28,8 @@ export class ForestRoom extends Room<{ state: ForestState }> {
 
   /** Picks the room code, sets up the world seed and message handlers. */
   onCreate(): void {
+    // Server full: refuse new rooms; rooms already running are not affected.
+    if (!canCreateRoom(liveCodes.size, SERVER_CONFIG)) throw new ServerError(SERVER_BUSY.code, SERVER_BUSY.message);
     const code = generateRoomCode(Math.random, (c) => liveCodes.has(c));
     liveCodes.add(code);
     // The code is the room id, so friends join with `joinById(code)`.

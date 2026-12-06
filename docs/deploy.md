@@ -1,6 +1,7 @@
-# Deploying Forest Survival for testing with friends
+# Deploying Forest Survival
 
-Two free services, both deploying automatically from your GitHub repository (design doc §2):
+Two free services, both deploying automatically from your GitHub repository (design doc §2).
+Nothing here costs money.
 
 | Part | Service | Config in this repo |
 |---|---|---|
@@ -26,6 +27,7 @@ git push -u origin main
 1. Sign in at render.com with GitHub.
 2. **New → Blueprint**, pick your repository. Render reads `render.yaml` and creates
    `forest-survival-server` on the free plan.
+   It asks for `ALLOWED_ORIGINS`: leave it empty for now (you get the website address in step 3).
 3. When it is live, open `https://<your-service>.onrender.com/health`. It should show `{"ok":true}`.
 4. Note the address: the game connects to `wss://<your-service>.onrender.com`.
 
@@ -36,8 +38,38 @@ git push -u origin main
 3. Under **Environment Variables** add
    `VITE_SERVER_URL` = `wss://<your-service>.onrender.com` (no trailing slash).
 4. Deploy. Every push to `main` redeploys both the website and the server.
+5. Back on Render, open the service → **Environment**, set `ALLOWED_ORIGINS` to your website
+   address (for example `https://forest-survival.vercel.app`, no trailing slash) and save.
+   Now only your website can create and join rooms.
 
 ## 4. Play
 
 Open the Vercel address, press **Create Game**, and send the room code to your friends.
-The first visit after a quiet spell shows "Waking up the server…" for about a minute.
+The first visit after a quiet spell shows "Starting the game server, please wait…" for about
+30–60 seconds, then the buttons appear by themselves.
+
+## Server settings
+
+All set as environment variables on the server (Render → service → **Environment**):
+
+| Variable | What it does | Default |
+|---|---|---|
+| `PORT` | Port to listen on. Render sets it for you. | 2567 |
+| `ALLOWED_ORIGINS` | Website addresses allowed to use the server, comma-separated. Empty or `*` = any site. | any site |
+| `MAX_ROOMS` | Rooms at once. When full, Create Game shows "All game servers are busy". Running games are never affected. | 6 |
+
+`MAX_ROOMS` = 6 fits Render's free server with headroom (load test, 2026-12-06: about 5–8 full
+night rooms). Raise it only on a stronger server.
+
+## Moving to another server later
+
+The server is plain Node.js with no Render-only features. On any machine with Node.js 22+
+(for example Oracle Cloud Always Free):
+
+```bash
+npm ci --include=dev
+PORT=2567 MAX_ROOMS=20 ALLOWED_ORIGINS=https://<your-site> npm start
+```
+
+Put it behind HTTPS (for example Caddy), then change `VITE_SERVER_URL` on Vercel to the new
+`wss://` address and redeploy the website.

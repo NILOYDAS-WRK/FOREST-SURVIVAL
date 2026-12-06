@@ -1,6 +1,8 @@
 # Render Blueprint: the Colyseus game server on Render's free web service (design doc §2).
-# The free service sleeps after ~15 minutes without players and takes about a minute to wake;
-# the home screen polls /health and shows "Waking up the server…" meanwhile.
+# The free service sleeps after ~15 minutes without players and takes about 30-60 s to wake;
+# the home screen polls /health and shows "Starting the game server, please wait…" meanwhile.
+# Every setting is an environment variable (src/server/config.ts), so the same code can move to
+# another Node.js host later without changes.
 services:
   - type: web
     name: forest-survival-server
@@ -14,3 +16,10 @@ services:
     envVars:
       - key: NODE_VERSION
         value: "24"
+      # Rooms at once before Create Game says "All game servers are busy" (design doc §3).
+      - key: MAX_ROOMS
+        value: "6"
+      # Your website address, e.g. https://forest-survival.vercel.app (comma-separate several).
+      # Render asks for it when you create the Blueprint. Until it is set, any site may connect.
+      - key: ALLOWED_ORIGINS
+        sync: false

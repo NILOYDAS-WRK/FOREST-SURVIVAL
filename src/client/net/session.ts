@@ -46,6 +46,7 @@ interface RoomStateLike {
  */
 export function friendlyJoinError(err: unknown): string {
   const msg = err instanceof Error ? err.message : String(err);
+  if (/server-busy/i.test(msg)) return 'All game servers are busy. Please try again in a few minutes.';
   if (/not found|disposed/i.test(msg)) return 'No game with that code. Check it with your friend.';
   if (/locked|started/i.test(msg)) return 'That game has already started or is full.';
   if (/full/i.test(msg)) return 'That game is full.';

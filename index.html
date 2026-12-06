@@ -43,6 +43,16 @@
       .btn.small { padding: 6px 10px; font-size: 13px; }
       .menu-error { margin: 0; color: #ffb4a6; font-size: 14px; text-align: center; }
       .menu-status { margin: 0; font-size: 14px; text-align: center; opacity: .85; }
+      .wake { display: grid; gap: 10px; padding: 14px 14px 12px; border-radius: 12px; background: rgba(255,255,255,.06); text-align: center; }
+      .wake-title { display: flex; align-items: center; justify-content: center; gap: 9px; font-weight: 600; font-size: 15px; }
+      .wake-ember { width: 9px; height: 9px; border-radius: 50%; background: #f2a541; box-shadow: 0 0 10px 2px rgba(242,165,65,.7); animation: wake-pulse 1.4s ease-in-out infinite; flex: none; }
+      .wake-bar { height: 8px; border-radius: 99px; background: rgba(255,255,255,.12); overflow: hidden; }
+      .wake-fill { position: relative; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #5fae4a, #9fd88a); transition: width .6s ease-out; overflow: hidden; }
+      .wake-fill::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255,255,255,.5), transparent); transform: translateX(-100%); animation: wake-shine 1.8s ease-in-out infinite; }
+      .wake-note { font-size: 13px; opacity: .75; text-wrap: balance; }
+      @keyframes wake-shine { to { transform: translateX(100%); } }
+      @keyframes wake-pulse { 50% { opacity: .45; transform: scale(.8); } }
+      @media (prefers-reduced-motion: reduce) { .wake-fill::after, .wake-ember { animation: none; } .wake-fill { transition: none; } }
       .code-box { display: flex; align-items: center; justify-content: center; gap: 12px; background: rgba(255,255,255,.07); border-radius: 12px; padding: 10px 14px; }
       .code-label { font-size: 12px; opacity: .75; }
       .code { font: 700 30px ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .25em; }

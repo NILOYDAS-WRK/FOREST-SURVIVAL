@@ -8,6 +8,13 @@ import { friendlyJoinError, waitForServer, type GameSession } from '../net/sessi
 
 const NAME_KEY = 'forest.name';
 
+/**
+ * Waking screen timing (design doc §2/§3): Render's free server takes about 30–60 s to wake.
+ * The bar eases toward `cap` with time constant `tau` seconds, so it keeps moving but never
+ * claims to be done; after `slowAfter` seconds a "taking longer" note appears.
+ */
+const WAKE = { tau: 22, cap: 0.94, slowAfter: 90, finishMs: 450 };
+
 type Screen = 'home' | 'join' | 'lobby' | 'hidden';
 
 /** Escapes text for safe use inside HTML. */
@@ -24,6 +31,9 @@ export class Menu {
   private busy = false;
   private error = '';
   private copied = false;
+  private wakeStart = 0;
+  private wakeTimer = 0;
+  private wakeDone = false;
 
   /**
    * @param root Element to draw into.
@@ -77,13 +87,46 @@ export class Menu {
 
   private async boot(): Promise<void> {
     await waitForServer(() => {
+      // Not up within a moment: it is asleep. Show the waking screen and keep the bar moving.
       this.serverSlow = true;
+      this.wakeStart = performance.now();
       this.render();
+      this.wakeTimer = window.setInterval(() => this.updateWake(), 500);
     });
+    if (this.serverSlow) {
+      // Fill the bar, then continue by ourselves.
+      clearInterval(this.wakeTimer);
+      this.wakeDone = true;
+      this.updateWake();
+      await new Promise((r) => setTimeout(r, WAKE.finishMs));
+    }
     this.serverReady = true;
     // A page refresh in the middle of a game: go straight back in.
     if (await this.session.resume()) return;
     this.render();
+  }
+
+  /** Waking progress 0–1 (1 once the server has answered). */
+  private wakeProgress(): number {
+    if (this.wakeDone) return 1;
+    const t = (performance.now() - this.wakeStart) / 1000;
+    return WAKE.cap * (1 - Math.exp(-t / WAKE.tau));
+  }
+
+  /** Moves the bar without re-rendering, so typing a name is never interrupted. */
+  private updateWake(): void {
+    const fill = this.el.querySelector<HTMLElement>('.wake-fill');
+    if (fill) fill.style.width = `${(this.wakeProgress() * 100).toFixed(1)}%`;
+    const note = this.el.querySelector<HTMLElement>('.wake-note');
+    if (note) note.textContent = this.wakeNote();
+  }
+
+  private wakeNote(): string {
+    if (this.wakeDone) return 'Ready!';
+    const t = (performance.now() - this.wakeStart) / 1000;
+    return t > WAKE.slowAfter
+      ? 'Taking longer than usual… still trying.'
+      : 'Up to a minute if nobody has played for a while.';
   }
 
   /** Follows the room: lobby until Start, then out of the way. */
@@ -202,9 +245,15 @@ export class Menu {
     const title = `<h1>Forest Survival</h1><p class="menu-tag">Explore together. Survive together.<br>Fear the night. Enjoy the fire.</p>`;
     if (this.screen === 'lobby') return this.lobby(err);
     const waiting = !this.serverReady;
-    const status = waiting
-      ? `<p class="menu-status">${this.serverSlow ? 'Waking up the server… this can take about a minute.' : 'Connecting to the server…'}</p>`
-      : '';
+    const status = !waiting
+      ? ''
+      : this.serverSlow
+        ? `<div class="wake" role="status" aria-live="polite">
+            <div class="wake-title"><span class="wake-ember" aria-hidden="true"></span>Starting the game server, please wait…</div>
+            <div class="wake-bar" role="progressbar" aria-label="Starting the game server"><div class="wake-fill" style="width:${(this.wakeProgress() * 100).toFixed(1)}%"></div></div>
+            <div class="wake-note">${this.wakeNote()}</div>
+          </div>`
+        : '<p class="menu-status">Connecting to the game server…</p>';
     const disabled = waiting || this.busy ? 'disabled' : '';
     if (this.screen === 'join') {
       return `${title}
@@ -215,12 +264,17 @@ export class Menu {
           <button type="button" class="btn link" data-action="back">Back</button>
         </form>`;
     }
+    // While the server wakes, the buttons are replaced by the waking screen; they appear by
+    // themselves when it is ready. The name can be typed meanwhile.
+    const buttons = waiting
+      ? ''
+      : `<button type="button" class="btn primary" data-action="create" ${disabled}>${this.busy ? 'Creating…' : 'Create Game'}</button>
+        <button type="button" class="btn" data-action="show-join" ${disabled}>Join Game</button>`;
     return `${title}
       <form class="menu-form">
         <label>Your name<input name="name" maxlength="${ROOM_TUNING.nameMaxLength}" autocomplete="nickname" placeholder="Explorer"></label>
         ${err}${status}
-        <button type="button" class="btn primary" data-action="create" ${disabled}>${this.busy ? 'Creating…' : 'Create Game'}</button>
-        <button type="button" class="btn" data-action="show-join" ${disabled}>Join Game</button>
+        ${buttons}
       </form>`;
   }
 

@@ -20,6 +20,12 @@ export interface RoomTuning {
   gameRejoinSeconds: number;
   /** How often each client reports its position. */
   poseSendHz: number;
+  /**
+   * Rooms one server runs at once before Create Game says the servers are busy (design doc §3).
+   * The `MAX_ROOMS` environment variable overrides it. 6 fits Render's free server with room to
+   * spare (load test 2026-12-06: ~5–8 full night rooms).
+   */
+  maxRooms: number;
 }
 
 /** Default room tuning. */
